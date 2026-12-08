@@ -285,9 +285,11 @@ Generate or renew HTTPS certificate for AbraFlexi server.
 abraflexi-certbot
 ```
 
-The tool reads AbraFlexi connection details from the standard config file
-(`/etc/abraflexi/client.json`) and uploads the Let's Encrypt certificate
-via the AbraFlexi REST API endpoint `/certificate.json`.
+The tool reads the connection details (`ABRAFLEXI_URL`, `ABRAFLEXI_LOGIN`,
+`ABRAFLEXI_PASSWORD`) from the environment or the `.env` file and uploads the
+Let's Encrypt certificate via the AbraFlexi REST API endpoint `/certificate`.
+The host name from `ABRAFLEXI_URL` is the name of the certbot lineage in
+`/etc/letsencrypt/live/<host>/`.
 
 ### Prerequisites
 
@@ -358,10 +360,14 @@ openssl pkey -in /etc/letsencrypt/live/<your-domain>/privkey.pem -text -noout | 
 ### Automatic renewal via deploy hook
 
 To automatically upload the certificate to AbraFlexi after each renewal,
-create a deploy hook at `/etc/letsencrypt/renewal-hooks/deploy/abraflexi.sh`:
+create a deploy hook at `/etc/letsencrypt/renewal-hooks/deploy/abraflexi.sh`.
+Certbot runs hooks without your environment, so load the credentials
+(`ABRAFLEXI_URL`, `ABRAFLEXI_LOGIN`, `ABRAFLEXI_PASSWORD`) from a root-only file:
 
 ```bash
 #!/bin/bash
+set -euo pipefail
+set -a; . /etc/abraflexi-certbot/credentials; set +a
 abraflexi-certbot
 ```
 
